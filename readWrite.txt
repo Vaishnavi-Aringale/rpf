@@ -1,0 +1,219 @@
+
+
+//Write operation excel
+
+// install this package tools-> nuget package manager -> open console
+//Install-Package EPPlus
+
+using OfficeOpenXml;
+using System; 
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace writeExcel
+{
+    internal class Program
+    {
+        static void Main()
+        {
+            // Required for EPPlus 8.x — free for personal/educational use
+            ExcelPackage.License.SetNonCommercialPersonal("Sushant Chavan");
+
+            var file = new FileInfo(@"D:\StudentList.xlsx");
+
+            // ✅ Updated line here
+            using (var package = new ExcelPackage(file.Exists ? file : new FileInfo(@"D:\StudentList.xlsx")))
+            {
+                var ws = package.Workbook.Worksheets.FirstOrDefault()
+                    ?? package.Workbook.Worksheets.Add("Students");
+
+                if (ws.Dimension == null)
+                {
+                    ws.Cells[1, 1].Value = "First Name";
+                    ws.Cells[1, 2].Value = "Last Name";
+                }
+
+                int row = ws.Dimension?.End.Row + 1 ?? 2;
+
+                while (true)
+                {
+                    Console.Write("Enter First Name (or 'exit'): ");
+                    string first = Console.ReadLine();
+                    if (string.IsNullOrWhiteSpace(first) || first.Equals("exit", StringComparison.OrdinalIgnoreCase))
+                        break;
+
+                    Console.Write("Enter Last Name: ");
+                    string last = Console.ReadLine();
+
+                    ws.Cells[row, 1].Value = first;
+                    ws.Cells[row, 2].Value = last;
+                    row++;
+                }
+
+                ws.Cells.AutoFitColumns();
+                package.SaveAs(file);
+
+                Console.WriteLine($"\n✅ Data saved/appended to: {file.FullName}");
+            }
+
+            Console.WriteLine("Press any key to exit...");
+            Console.ReadKey();
+
+
+        }
+    }
+
+}
+
+//read operation
+
+using OfficeOpenXml;
+using System.IO;
+
+namespace ReadExcelApp
+{
+    internal class Program
+    {
+        static void Main()
+        {
+            // ✅ Required for EPPlus 8.x – free for personal/educational use
+            ExcelPackage.License.SetNonCommercialPersonal("Sushant Chavan");
+
+            var file = new FileInfo(@"D:\StudentList.xlsx");
+
+            if (!file.Exists)
+            {
+                Console.WriteLine("❌ Excel file not found. Please create it using your write app first.");
+                return;
+            }
+
+            using (var package = new ExcelPackage(file))
+            {
+                var ws = package.Workbook.Worksheets.FirstOrDefault();
+
+                if (ws == null || ws.Dimension == null)
+                {
+                    Console.WriteLine("❌ No data found in the Excel file.");
+                    return;
+                }
+
+                Console.WriteLine("\n📘 Student List\n--------------------------------");
+                Console.WriteLine($"{"S.No",-6} {"First Name",-20} {"Last Name",-20}");
+                Console.WriteLine("--------------------------------");
+
+                int rows = ws.Dimension.End.Row;
+
+                for (int i = 2; i <= rows; i++)
+                {
+                    string first = ws.Cells[i, 1].Text ?? "";
+                    string last  = ws.Cells[i, 2].Text ?? "";
+                    Console.WriteLine($"{i - 1,-6} {first,-20} {last,-20}");
+                }
+
+                Console.WriteLine("--------------------------------");
+                Console.WriteLine($"\n✅ Successfully read {rows - 1} students.");
+            }
+
+            Console.WriteLine("\nPress any key to exit...");
+            Console.ReadKey();
+        }
+    }
+}
+
+
+json write
+
+
+using System.Text.Json;
+using System.IO;
+
+namespace WriteJsonApp
+{
+    internal class Program
+    {
+        static void Main()
+        {
+            string filePath = @"D:\Students.json";
+            List<Student> students = new();
+
+            Console.WriteLine("📘 Enter student details (type 'exit' to stop)");
+
+            while (true)
+            {
+                Console.Write("First Name: ");
+                string first = Console.ReadLine()?.Trim();
+                if (first?.ToLower() == "exit") break;
+
+                Console.Write("Last Name: ");
+                string last = Console.ReadLine()?.Trim();
+
+                students.Add(new Student { FirstName = first, LastName = last });
+            }
+
+            // Serialize to JSON
+            string json = JsonSerializer.Serialize(students, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(filePath, json);
+
+            Console.WriteLine($"\n✅ Data saved to {filePath}");
+        }
+    }
+
+    public class Student
+    {
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+    }
+}
+
+
+
+json read
+
+using System.Text.Json;
+using System.IO;
+
+namespace ReadJsonApp
+{
+    internal class Program
+    {
+        static void Main()
+        {
+            string filePath = @"D:\Students.json";
+
+            if (!File.Exists(filePath))
+            {
+                Console.WriteLine("❌ File not found. Please run WriteJsonApp first.");
+                return;
+            }
+
+            string json = File.ReadAllText(filePath);
+            var students = JsonSerializer.Deserialize<List<Student>>(json) ?? new();
+
+            Console.WriteLine("\n📗 Students List");
+            Console.WriteLine("--------------------------------");
+            Console.WriteLine($"{"S.No",-6} {"First Name",-20} {"Last Name",-20}");
+            Console.WriteLine("--------------------------------");
+
+            int i = 1;
+            foreach (var s in students)
+            {
+                Console.WriteLine($"{i++,-6} {s.FirstName,-20} {s.LastName,-20}");
+            }
+
+            Console.WriteLine("--------------------------------");
+            Console.WriteLine($"\n✅ Successfully read {students.Count} students.");
+            Console.ReadKey();
+        }
+    }
+
+    public class Student
+    {
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+    }
+}
+

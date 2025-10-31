@@ -1,0 +1,274 @@
+  public void createSphere()
+  {
+      string diameterValue = diameter.Value.ToString();
+      theUI.NXMessageBox.Show("Block Styler", NXMessageBox.DialogType.Error,$"Diameter :{diameterValue}");
+
+      NXOpen.Part workPart = theSession.Parts.Work;
+      NXOpen.Features.SphereBuilder sphereBuilder = workPart.Features.CreateSphereBuilder(null);
+      Point3d pointLocation = centerPoint.Point;
+
+      //sphereBuilder.CenterPoint = pointLocation;
+      NXOpen.Point ceterPointFeature = null;
+      try
+      {
+          ceterPointFeature = workPart.Points.CreatePoint(pointLocation);
+      }
+      catch(Exception e)
+      {
+          theUI.NXMessageBox.Show("Block Styler", NXMessageBox.DialogType.Error, e.ToString());
+      }
+      sphereBuilder.CenterPoint = ceterPointFeature;
+      sphereBuilder.Diameter.RightHandSide = diameterValue;
+      
+      NXOpen.Features.Feature feature= sphereBuilder.CommitFeature();
+      sphereBuilder.Destroy();
+
+}
+
+////Creation Of Cylinder
+
+
+  public void createCylinder()
+ {
+     try
+     {
+         Part workPart = theSession.Parts.Work;
+         NXOpen.Features.CylinderBuilder cylinderBuilder = workPart.Features.CreateCylinderBuilder(null);
+         Point3d origin = pointSelection.Point;
+         cylinderBuilder.Origin = origin;
+         Vector3d direction = vectorSelection.Vector;
+         cylinderBuilder.Direction = direction;
+         cylinderBuilder.Diameter.RightHandSide = diameter.Value.ToString();
+         cylinderBuilder.Height.RightHandSide = height.Value.ToString();
+         cylinderBuilder.BooleanOption.Type = (NXOpen.GeometricUtilities.BooleanOperation.BooleanType)NXOpen.Features.Feature.BooleanType.Create;
+         NXOpen.Features.Feature cylinderFeature = cylinderBuilder.CommitFeature();
+         cylinderBuilder.Destroy();
+     }
+     catch (Exception ex)
+     {
+         theUI.NXMessageBox.Show("Cylinder Creation Error", NXMessageBox.DialogType.Error, ex.ToString());
+     }
+ }
+
+
+ //////Creation of Cone
+
+
+  public void createCone()
+  {
+
+      Part workPart = theSession.Parts.Work;
+      NXOpen.Features.ConeBuilder coneBuilder = workPart.Features.CreateConeBuilder(null);
+
+      Point3d origin = basePoint.Point;
+      Vector3d direction = axisVector.Vector;
+
+      Direction dir = workPart.Directions.CreateDirection(origin, direction, SmartObject.UpdateOption.WithinModeling);
+      coneBuilder.Axis.Direction = dir;
+
+      NXOpen.Point originPt = workPart.Points.CreatePoint(origin);
+      coneBuilder.Axis.Point = originPt;
+
+      coneBuilder.Height.RightHandSide = height.Value.ToString();
+      coneBuilder.TopDiameter.RightHandSide = topDiameter.Value.ToString();
+      coneBuilder.BaseDiameter.RightHandSide = baseDiameter.Value.ToString();
+
+      coneBuilder.CommitFeature();
+      coneBuilder.Destroy();
+
+
+  }
+
+/////Creation of Block
+
+ public void createBlock()
+ {
+     string edge_length_str = edgeLength.Value.ToString();  // get the value specified by the user
+     theUI.NXMessageBox.Show("Block Styler", NXMessageBox.DialogType.Information, $"Edge Length {edge_length_str}");
+
+     NXOpen.Part workPart = theSession.Parts.Work;  // get the work part
+     NXOpen.Features.BlockFeatureBuilder blockFeatureBuilder = workPart.Features.CreateBlockFeatureBuilder(null);  // create block
+     NXOpen.Point3d pointLocation = locationPoint.Point;  // get the point specified by the user
+     blockFeatureBuilder.SetOriginAndLengths(pointLocation, edge_length_str, edge_length_str, edge_length_str);  // set the length
+     blockFeatureBuilder.SetBooleanOperationAndTarget(NXOpen.Features.Feature.BooleanType.Create, null);  // boolean operations on set
+     NXOpen.Features.Feature feature = blockFeatureBuilder.CommitFeature();  // save the feature  
+     blockFeatureBuilder.Destroy();  // destroy after creation to save resources
+ }
+
+
+
+///Boolean Option
+///Existing for Cylinder
+
+ public void createCylinder()
+ {
+
+
+     try
+     {
+         Part workPart = theSession.Parts.Work;
+         NXOpen.Features.CylinderBuilder cylinderBuilder = workPart.Features.CreateCylinderBuilder(null);
+         Point3d origin = basePoint.Point;
+         cylinderBuilder.Origin = origin;
+         Vector3d direction = axisVector.Vector;
+         cylinderBuilder.Direction = direction;
+         cylinderBuilder.Diameter.RightHandSide = diameter.Value.ToString();
+         cylinderBuilder.Height.RightHandSide = height.Value.ToString();
+
+         cylinderBuilder.BooleanOption.Type = NXOpen.GeometricUtilities.BooleanOperation.BooleanType.Unite;
+         Body[] bodies = workPart.Bodies.ToArray();
+
+
+         if(bodies.Length >0)
+             cylinderBuilder.BooleanOption.SetTargetBodies(new Body[] { bodies[0] });
+
+         //cylinderBuilder.BooleanOption.Type = (NXOpen.GeometricUtilities.BooleanOperation.BooleanType)NXOpen.Features.Feature.BooleanType.Create;
+         cylinderBuilder.CommitFeature();
+         cylinderBuilder.Destroy();
+     }
+     catch (Exception ex)
+     {
+         theUI.NXMessageBox.Show("Cylinder Creation Error", NXMessageBox.DialogType.Error, ex.ToString());
+     }
+
+ }
+
+///For Block
+ public void createBlock()
+ {
+     string edge_length_str = edgeLength.Value.ToString();  // get the value specified by the user
+     theUI.NXMessageBox.Show("Block Styler", NXMessageBox.DialogType.Information, $"Edge Length {edge_length_str}");
+
+     NXOpen.Part workPart = theSession.Parts.Work;  // get the work part
+     NXOpen.Features.BlockFeatureBuilder blockFeatureBuilder = workPart.Features.CreateBlockFeatureBuilder(null);  // create block
+     NXOpen.Point3d pointLocation = locationPoint.Point;  // get the point specified by the user
+     blockFeatureBuilder.SetOriginAndLengths(pointLocation, edge_length_str, edge_length_str, edge_length_str);  // set the length
+     blockFeatureBuilder.SetBooleanOperationAndTarget(NXOpen.Features.Feature.BooleanType.Create, null);  // boolean operations on set
+
+
+     blockFeatureBuilder.BooleanOption.Type = NXOpen.GeometricUtilities.BooleanOperation.BooleanType.Unite;
+     Body[] bodies = workPart.Bodies.ToArray();
+
+
+     if (bodies.Length > 0)
+         blockFeatureBuilder.BooleanOption.SetTargetBodies(new Body[] { bodies[0] });
+     NXOpen.Features.Feature feature = blockFeatureBuilder.CommitFeature();  // save the feature  
+     blockFeatureBuilder.Destroy();  // destroy after creation to save resources
+ }
+
+/////For Sphere
+
+  public void createSphere()
+  {
+      string diameterValue = diameter.Value.ToString();
+      theUI.NXMessageBox.Show("Block Styler", NXMessageBox.DialogType.Error,$"Diameter :{diameterValue}");
+
+      NXOpen.Part workPart = theSession.Parts.Work;
+      NXOpen.Features.SphereBuilder sphereBuilder = workPart.Features.CreateSphereBuilder(null);
+      Point3d pointLocation = centerPoint.Point;
+
+      //sphereBuilder.CenterPoint = pointLocation;
+      NXOpen.Point ceterPointFeature = null;
+      try
+      {
+          ceterPointFeature = workPart.Points.CreatePoint(pointLocation);
+      }
+      catch(Exception e)
+      {
+          theUI.NXMessageBox.Show("Block Styler", NXMessageBox.DialogType.Error, e.ToString());
+      }
+      sphereBuilder.CenterPoint = ceterPointFeature;
+      sphereBuilder.Diameter.RightHandSide = diameterValue;
+      
+      sphereBuilder.BooleanOption.Type = NXOpen.GeometricUtilities.BooleanOperation.BooleanType.Unite;
+      Body[] bodies = workPart.Bodies.ToArray();
+
+      if(bodies.Length > 0)
+          sphereBuilder.BooleanOption.SetTargetBodies(new Body[] { bodies[0] });
+
+      NXOpen.Features.Feature feature= sphereBuilder.CommitFeature();
+      sphereBuilder.Destroy();
+
+
+
+  }
+
+///Unit code
+
+ public Body createBlock()
+ {
+     Part workPart = theSession.Parts.Work;
+     BlockFeatureBuilder blockFeatureBuilder = workPart.Features.CreateBlockFeatureBuilder(null);
+
+     blockFeatureBuilder.BooleanOption.Type = NXOpen.GeometricUtilities.BooleanOperation.BooleanType.Create;
+
+     blockFeatureBuilder.SetOriginAndLengths(blockOrigin.Point, blockLength.Value.ToString(), blockWidth.Value.ToString(), blockHeight.Value.ToString());
+
+     Feature blockFeature= blockFeatureBuilder.CommitFeature();
+     blockFeatureBuilder.Destroy();
+
+     Body createBody = null;
+     if(blockFeature != null) {
+
+         NXObject[] entities = blockFeature.GetEntities();
+         if(entities != null && entities.Length >0)
+             createBody = entities[0] as Body;
+
+         if (createBody == null)
+         {
+             Body[] bodies = workPart.Bodies.ToArray();
+
+             if (bodies.Length > 0)
+                 createBody = bodies[0];
+         }
+     }
+
+     theUI.NXMessageBox.Show("Block created", NXMessageBox.DialogType.Information, "Block Created");
+     return createBody;
+ }
+
+
+ public void createCylinderUnite(Body targetBody)
+ {
+     Part workPart   = theSession.Parts.Work;
+     CylinderBuilder cylinderBuilder = workPart.Features.CreateCylinderBuilder(null);
+
+     cylinderBuilder.BooleanOption.Type = NXOpen.GeometricUtilities.BooleanOperation.BooleanType.Unite;
+     cylinderBuilder.BooleanOption.SetTargetBodies(new Body[] { targetBody });
+
+     cylinderBuilder.Diameter.RightHandSide = cylDiameter.Value.ToString();
+     cylinderBuilder.Height.RightHandSide= cylHeight.Value.ToString();
+
+     cylinderBuilder.Origin = cylBasePoint.Point;
+
+     cylinderBuilder.Direction = cylDirection.Vector;
+
+
+     cylinderBuilder.CommitFeature();
+     cylinderBuilder.Destroy();
+
+
+ }
+
+ public int apply_cb()
+ {
+     int errorCode = 0;
+     try
+     {
+         Body targetBody = createBlock();
+
+         if(targetBody != null)
+             createCylinderUnite(targetBody);
+
+         
+         //---- Enter your callback code here -----
+     }
+     catch (Exception ex)
+     {
+         //---- Enter your exception handling code here -----
+         errorCode = 1;
+         theUI.NXMessageBox.Show("Block Styler", NXMessageBox.DialogType.Error, ex.ToString());
+     }
+     return errorCode;
+ }
+    
